@@ -1,0 +1,5 @@
+__pycache__/
+*.mpy
+.vscode/
+.DS_Store
+firmware/allowlist.json
