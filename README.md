@@ -259,40 +259,50 @@ Better options would be HTTPS with a login or per-device tokens, or WPA2-Enterpr
 
 ## 6. Performance evaluation
 
-> ⚠️ **Fill in the tables with your own measurements.** At least 10 runs each,
-> report the average. The numbers below are placeholders.
+Both metrics were measured on 23 Dec 2026 with at least 9 runs each.
 
 ### 6.1 Latency: round-trip time of `GET /api/status`
-**Method:** on the phone, tap **Measure GET /api/status (10x)** on the dashboard. It times 10
-sequential `fetch()` calls with `performance.now()` and shows each sample, the average, min and
-max. Do this once with the phone **1 m** from the ESP32 and once at the **far end of the room**
-(write down the distance). Optional cross-check from the laptop: `./tools/measure_latency.sh 10`.
+**Method:** on the phone, the dashboard's **Measure GET /api/status (10x)** button times 10
+sequential `fetch()` calls with `performance.now()` and shows each sample, the average, min and max.
+We ran it 5 times (50 requests) from an iPhone connected to `CN-Team22`.
 
-| Position | Distance | Samples (ms) | Average (ms) | Min / Max (ms) |
+| Run | Samples (ms) | Average (ms) | Median (ms) | Min / Max (ms) |
 |---|---|---|---|---|
-| Near | 1 m | _ | _ | _ |
-| Far | _ m | _ | _ | _ |
-| Laptop (curl) | _ m | _ | _ | _ |
+| 1 | 60, 69, 148, 79, 64, 102, 54, 287, 53, 58 | 97.4 | 66.5 | 53 / 287 |
+| 2 | 94, 65, 73, 369, 76, 90, 137, 95, 60, 45 | 110.4 | 83.0 | 45 / 369 |
+| 3 | 58, 96, 98, 66, 64, 270, 71, 80, 147, 113 | 106.3 | 88.0 | 58 / 270 |
+| 4 | 86, 170, 353, 193, 81, 119, 85, 79, 56, 75 | 129.7 | 85.5 | 56 / 353 |
+| 5 | 74, 65, 80, 141, 108, 57, 89, 235, 87, 70 | 100.6 | 83.5 | 57 / 235 |
+| **All 50** | | **108.9** | **80.5** | 45 / 369 |
 
-**Comparison:** _(write e.g. "the far phone was X ms slower on average. Weaker signal means a
-lower Wi-Fi bit rate and more retransmissions at the link layer, so the round trip grows and
-varies more.")_
+**Discussion:** most requests take 55–90 ms, but every run has one or two spikes of 230–370 ms,
+so the median (80.5 ms) is lower than the average (108.9 ms). The spikes come from the Wi-Fi link,
+not from our server: a phone in power-saving mode sleeps between AP beacons, and a lost frame is
+retransmitted at the link layer. The server itself answers in well under a millisecond (simulator
+test, section 7), so almost all of the round trip is radio time.
 
 ### 6.2 Touch delay: from touching the wire until the phone's counter goes up
-**Method:** film the wire and the phone screen together (slow-motion if the phone supports it,
-e.g. 240 fps ≈ 4 ms per frame). In a video player step frame by frame: frame where the finger
-touches the wire → frame where the number changes (the counter also flashes green).
-Delay = frame difference ÷ fps. Repeat 10 times.
+**Method:** we filmed the wire and the dashboard together at 30 fps (33 ms per frame) and touched
+the wire 10 times. For each touch we stepped frame by frame from the frame where the finger lands
+on the wire to the frame where the number changes. The first touch started before the recording
+and is left out, so 9 touches are measured. Uncertainty: about ±2 frames (±70 ms) per touch, because
+the finger rests near the wire for a few frames before pressing.
 
-| Run | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | **Average** |
+| Touch | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | **Average** | **Median** |
 |---|---|---|---|---|---|---|---|---|---|---|---|
-| Delay (ms) | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | **_** |
+| Delay (ms) | 967 | 867 | 433 | 467 | 767 | 533 | 1033 | 533 | 467 | **674** | **533** |
+
+Every touch was counted exactly once (counter 10 → 20) and every delay is well under the required
+2 s (maximum 1033 ms).
 
 **Comparison with the polling intervals.** Expected delay =
-touch sampling (0 to 100 ms, avg 50) + dashboard poll wait (0 to 500 ms, avg 250) + one round trip (≈ RTT)
-+ screen refresh. So **expected average ≈ 300 ms + RTT, worst case ≈ 600 ms + RTT.**
-_(Compare your measured average with this. Shorter `STATUS_MS` lowers the delay but sends more
-requests per second.)_
+touch sampling (0 to 100 ms, avg 50) + dashboard poll wait (0 to 500 ms, avg 250) + one round trip
+(median 80 ms, section 6.1). So the model predicts **about 380 ms on average and about 680 ms at worst**.
+The measured average (674 ms) is higher than that prediction. Part of the difference is the
+method: the video measures from the moment the finger first reaches the wire, and a finger that has
+not yet pressed firmly is not detected until the reading crosses our 30 % threshold. The latency
+spikes from section 6.1 also add to some touches. The shortest delays (433–533 ms) fit the model. A shorter dashboard polling interval
+(`STATUS_MS`) would lower the delay at the cost of more requests per second.
 
 ---
 
@@ -347,7 +357,8 @@ We used an LLM assistant (Claude, by Anthropic) during this project. It helped u
 project specification, drafted the first version of the firmware, the dashboard, the laptop
 simulator, the test scripts and this README, and guided us through flashing MicroPython and
 uploading the code with Thonny. It also operated Thonny and GitHub on Khaled's laptop, with his
-permission, to upload the firmware to the board and to commit Khaled's files.
+permission, to upload the firmware to the board, to commit Khaled's files and to edit this README.
+It also stepped through our touch-delay video frame by frame to read the frame numbers in section 6.2.
 
 What we did ourselves: we flashed and ran the code on our own ESP32, tested it with our own phones
 (including the 403 page and the allow-list), Mariam and Seif committed their parts from their own
