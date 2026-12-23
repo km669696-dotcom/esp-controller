@@ -311,7 +311,16 @@ an unknown MAC, 20 abrupt disconnects mid-request, a silent client held open (ot
 answered in under 1 ms, silent one dropped after 5 s), a request sent one byte at a time,
 3 parallel clients × 30 requests with no errors, garbage bytes and an oversized request (400).
 
-**On the board:** connect an allowed laptop to `CN-Team22` and run `./tools/test_api.sh`.
+**On the board** (23 Dec 2026, ESP32 WROOM with MicroPython 1.29.0, flashed and uploaded with Thonny):
+* The board starts the WPA2 network `CN-Team22`, serves `http://192.168.4.1/` and prints
+  `AP 'CN-Team22' up at 192.168.4.1` and `HTTP server on port 80`.
+* An unregistered iPhone got the 403 page showing its own MAC (`9c:60:76:cf:3a:d8`, IP 192.168.4.2);
+  the serial log printed `DENY 192.168.4.2 9c:60:76:cf:3a:d8 GET / 403`.
+* After adding that MAC to `DEFAULT_ALLOWED`, the board printed
+  `allow-list: ['9c:60:76:cf:3a:d8']` and the phone could open the dashboard.
+* Touch baseline at boot (no finger): about 940 on GPIO 4.
+
+Full API check from an allowed laptop: connect to `CN-Team22` and run `./tools/test_api.sh`.
 
 ---
 
@@ -333,6 +342,15 @@ answered in under 1 ms, silent one dropped after 5 s), a request sent one byte a
 ---
 
 ## 9. Use of LLMs
-_(Write your own honest statement here, for example: which parts an LLM helped draft, and how
-the team reviewed, tested and changed them. Every member must be able to explain every file:
-see `docs/work-split.md`.)_
+
+We used an LLM assistant (Claude, by Anthropic) during this project. It helped us understand the
+project specification, drafted the first version of the firmware, the dashboard, the laptop
+simulator, the test scripts and this README, and guided us through flashing MicroPython and
+uploading the code with Thonny. It also operated Thonny and GitHub on Khaled's laptop, with his
+permission, to upload the firmware to the board and to commit Khaled's files.
+
+What we did ourselves: we flashed and ran the code on our own ESP32, tested it with our own phones
+(including the 403 page and the allow-list), Mariam and Seif committed their parts from their own
+GitHub accounts, and we took all the performance measurements in section 6 ourselves. The LLM did not invent any of the measured
+numbers. Each member is responsible for understanding and explaining every file in the
+repository (see `docs/work-split.md` for the questions we prepared with).
